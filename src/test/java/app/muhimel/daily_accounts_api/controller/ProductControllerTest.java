@@ -2,6 +2,7 @@ package app.muhimel.daily_accounts_api.controller;
 
 import app.muhimel.daily_accounts_api.dto.ProductPage;
 import app.muhimel.daily_accounts_api.entity.Product;
+import app.muhimel.daily_accounts_api.exception.ConflictException;
 import app.muhimel.daily_accounts_api.request.ProductRequest;
 import app.muhimel.daily_accounts_api.service.ProductService;
 import org.junit.jupiter.api.Test;
@@ -17,13 +18,15 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -115,7 +118,7 @@ class ProductControllerTest {
 
     @Test
     void test_UpdateProductReturnsOkAndDelegatesToService() throws Exception {
-        mockMvc.perform(put("/api/v1/products")
+        mockMvc.perform(patch("/api/v1/products")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {"id":1,"name":"Egg","unit":"Pcs"}
@@ -133,7 +136,7 @@ class ProductControllerTest {
 
     @Test
     void test_UpdateProductReturnsBadRequestWhenIdIsMissing() throws Exception {
-        mockMvc.perform(put("/api/v1/products")
+        mockMvc.perform(patch("/api/v1/products")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {"name":"Egg","unit":"Pcs"}
@@ -145,7 +148,7 @@ class ProductControllerTest {
 
     @Test
     void test_UpdateProductReturnsBadRequestWhenNameIsMissing() throws Exception {
-        mockMvc.perform(put("/api/v1/products")
+        mockMvc.perform(patch("/api/v1/products")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {"id":1,"unit":"Pcs"}
@@ -229,5 +232,21 @@ class ProductControllerTest {
         ).andExpect(status().isBadRequest());
 
         verifyNoInteractions(productService);
+    }
+
+    @Test
+    void test_AddNewProductReturnsConflictWhenProductAlreadyExists() throws Exception {
+        doThrow(new ConflictException("Sorry! Product already exist"))
+                .when(productService).createNewProduct(any(ProductRequest.class));
+
+        mockMvc.perform(post("/api/v1/products")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Egg","unit":"Pcs"}
+                                """)
+                )
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.message").value("Sorry! Product already exist"));
     }
 }

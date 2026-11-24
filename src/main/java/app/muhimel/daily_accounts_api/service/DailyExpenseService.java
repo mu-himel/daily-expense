@@ -1,18 +1,23 @@
 package app.muhimel.daily_accounts_api.service;
 
+import app.muhimel.daily_accounts_api.dto.DailyExpenseResponse;
 import app.muhimel.daily_accounts_api.entity.DailyExpense;
 import app.muhimel.daily_accounts_api.entity.ItemCost;
 import app.muhimel.daily_accounts_api.entity.MonthlyExpense;
 import app.muhimel.daily_accounts_api.entity.Product;
+import app.muhimel.daily_accounts_api.exception.BadRequestException;
+import app.muhimel.daily_accounts_api.exception.ResourceNotFoundException;
 import app.muhimel.daily_accounts_api.repository.DailyExpenseRepository;
+import app.muhimel.daily_accounts_api.repository.ProductRepository;
 import app.muhimel.daily_accounts_api.request.DailyExpenseRequest;
+import app.muhimel.daily_accounts_api.request.ItemCostRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -20,34 +25,70 @@ public class DailyExpenseService {
 
     private final MonthlyExpenseService monthlyExpenseService;
     private final DailyExpenseRepository dailyExpenseRepository;
+    private final ProductRepository productRepository;
 
+    public MonthlyExpenseService getMonthlyExpenseService(){
+        return this.monthlyExpenseService;
+    }
+
+    @Transactional
     public DailyExpense createNewDailyExpense(DailyExpenseRequest der) {
 
         Integer month = der.getCurrentDate().getMonthValue();
         Integer year = der.getCurrentDate().getYear();
         Optional<MonthlyExpense> monthlyExpenseOp = monthlyExpenseService.fetchMonthlyExpenseByMonthAndYear(month,year);
         if(monthlyExpenseOp.isEmpty()){
-            throw new RuntimeException("Sorry Monthly Expense not setup yet for the month and year");
+            throw new ResourceNotFoundException("Sorry Monthly Expense not setup yet for the month and year");
         }
-        // find and map product from db by product id
-        Map<Long, Product> productMap = new HashMap<>(); // bring products from db and map also check performance  with this strategy
-        productMap.put(1L, new Product(1L,"Fish","Kg"));
-        productMap.put(2L, new Product(2L, "Rice", "Kg"));
 
         // create daily expense entity from daily expense request
         DailyExpense de = new DailyExpense(der.getCurrentDate());
-        List<ItemCost> itemCostList =der.getItemCostList().stream().map(itr->
-                new ItemCost(
-                        productMap.get(itr.getItemId()),
-                        itr.getQty(),
-                        itr.getUnitPrice(),
-                        de
-                )).toList();
-        de.setItemCostList(itemCostList);
-
-        // attach to monthly expense
         de.setMonthlyExpense(monthlyExpenseOp.get());
+        de.setItemCostList(mapItemCosts(der.getItemCostList(), de));
 
         return  dailyExpenseRepository.save(de);
+    }
+
+    private List<ItemCost> mapItemCosts(List<ItemCostRequest> itemCostRequests, DailyExpense dailyExpense) {
+        if (itemCostRequests == null || itemCostRequests.isEmpty()) {
+            return new ArrayList<>();
+        }
+
+        Set<Long> itemIds = new HashSet<>();
+        for (ItemCostRequest itemCostRequest : itemCostRequests) {
+            if (itemCostRequest.getItemId() == null) {
+                throw new BadRequestException("Item id is required");
+            }
+            itemIds.add(itemCostRequest.getItemId());
+        }
+
+        Map<Long, Product> productMap = productRepository.findAllById(itemIds).stream()
+                .collect(Collectors.toMap(Product::getId, Function.identity()));
+
+        List<ItemCost> itemCostList = new ArrayList<>(itemCostRequests.size());
+        for (ItemCostRequest itemCostRequest : itemCostRequests) {
+            if (itemCostRequest.getQty() == null) {
+                throw new BadRequestException("Qty is required for each item");
+            }
+            if (itemCostRequest.getUnitPrice() == null) {
+                throw new BadRequestException("Unit price is required for each item");
+            }
+
+            Product product = productMap.get(itemCostRequest.getItemId());
+            if (product == null) {
+                throw new ResourceNotFoundException("Product not found with id: " + itemCostRequest.getItemId());
+            }
+
+            ItemCost itemCost = new ItemCost(product, itemCostRequest.getQty(), itemCostRequest.getUnitPrice());
+            itemCost.setDailyExpense(dailyExpense);
+            itemCostList.add(itemCost);
+        }
+
+        return itemCostList;
+    }
+
+    @Transactional(readOnly = true)
+    public List<DailyExpenseResponse> getAllExpenseByMonth(MonthlyExpense monthlyExpense) {
+        return dailyExpenseRepository.findAllByMonthlyExpense(monthlyExpense);
     }
 }

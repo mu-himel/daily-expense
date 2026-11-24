@@ -1,7 +1,10 @@
 package app.muhimel.daily_accounts_api.controller;
 
+import app.muhimel.daily_accounts_api.dto.MonthlyExpenseDetail;
 import app.muhimel.daily_accounts_api.dto.MonthlyExpenseResponse;
+import app.muhimel.daily_accounts_api.entity.DailyExpense;
 import app.muhimel.daily_accounts_api.request.MonthlyExpenseRequest;
+import app.muhimel.daily_accounts_api.service.DailyExpenseService;
 import app.muhimel.daily_accounts_api.service.MonthlyExpenseService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -24,7 +27,7 @@ public class MonthlyExpenseController {
     private final MonthlyExpenseService monthlyExpenseService;
 
     @PostMapping
-    public ResponseEntity<Void> addMonthlyExpense(@RequestBody @Valid MonthlyExpenseRequest req){
+    public ResponseEntity<Void> addMonthlyExpense(@RequestBody @Valid MonthlyExpenseRequest req) {
         monthlyExpenseService.createMonthlyExpense(req);
         return new ResponseEntity<>(HttpStatus.CREATED);
     }

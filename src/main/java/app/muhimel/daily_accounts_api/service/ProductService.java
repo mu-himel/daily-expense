@@ -2,10 +2,11 @@ package app.muhimel.daily_accounts_api.service;
 
 import app.muhimel.daily_accounts_api.dto.ProductPage;
 import app.muhimel.daily_accounts_api.entity.Product;
+import app.muhimel.daily_accounts_api.exception.ConflictException;
+import app.muhimel.daily_accounts_api.exception.ResourceNotFoundException;
 import app.muhimel.daily_accounts_api.repository.ProductRepository;
 import app.muhimel.daily_accounts_api.request.ProductRequest;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.BeanUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -22,7 +23,7 @@ public class ProductService {
     public Product createNewProduct(ProductRequest pr) {
         Optional<Product> productOp = productRepository.findByName(pr.getName());
         if(productOp.isPresent()){
-            throw new RuntimeException("Sorry! Product already exist");
+            throw new ConflictException("Sorry! Product already exist");
         }
 
         Product product = new Product(pr.getName(), pr.getUnit());
@@ -32,12 +33,12 @@ public class ProductService {
 
     public Product updateProduct(ProductRequest pr){
         Product product = productRepository.findById(pr.getId().longValue())
-                .orElseThrow(() -> new RuntimeException("Product not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found"));
 
         if(!product.getName().equals(pr.getName())){
             Optional<Product> productOp = productRepository.findByName(pr.getName());
             if(productOp.isPresent()){
-                throw new RuntimeException("Sorry! Product already exist");
+                throw new ConflictException("Sorry! Product already exist");
             }
         }
 

@@ -1,6 +1,8 @@
 package app.muhimel.daily_accounts_api.controller;
 
 import app.muhimel.daily_accounts_api.dto.MonthlyExpenseResponse;
+import app.muhimel.daily_accounts_api.exception.BadRequestException;
+import app.muhimel.daily_accounts_api.exception.ConflictException;
 import app.muhimel.daily_accounts_api.request.MonthlyExpenseRequest;
 import app.muhimel.daily_accounts_api.service.MonthlyExpenseService;
 import org.junit.jupiter.api.Test;
@@ -15,6 +17,8 @@ import java.math.BigDecimal;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
@@ -117,5 +121,36 @@ class MonthlyExpenseControllerTest {
                 .andExpect(status().isBadRequest());
 
         verifyNoInteractions(monthlyExpenseService);
+    }
+
+    @Test
+    void test_AddMonthlyExpenseReturnsBadRequestWhenServiceThrowsBadRequestException() throws Exception {
+        doThrow(new BadRequestException("Month should be within 1-12"))
+                .when(monthlyExpenseService).createMonthlyExpense(any(MonthlyExpenseRequest.class));
+
+        mockMvc.perform(post("/api/v1/monthly-expenses")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"month":13,"year":2026,"budgetAmount":5000.50}
+                                """)
+                )
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message").value("Month should be within 1-12"));
+    }
+
+    @Test
+    void test_AddMonthlyExpenseReturnsConflictWhenMonthlyExpenseAlreadyExists() throws Exception {
+        doThrow(new ConflictException("Monthly Expense Already Exist"))
+                .when(monthlyExpenseService).createMonthlyExpense(any(MonthlyExpenseRequest.class));
+
+        mockMvc.perform(post("/api/v1/monthly-expenses")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"month":9,"year":2026,"budgetAmount":5000.50}
+                                """)
+                )
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409));
     }
 }

@@ -5,6 +5,8 @@ import app.muhimel.daily_accounts_api.entity.DailyExpense;
 import app.muhimel.daily_accounts_api.entity.ItemCost;
 import app.muhimel.daily_accounts_api.entity.MonthlyExpense;
 import app.muhimel.daily_accounts_api.entity.Product;
+import app.muhimel.daily_accounts_api.exception.BadRequestException;
+import app.muhimel.daily_accounts_api.exception.ConflictException;
 import app.muhimel.daily_accounts_api.repository.MonthlyExpenseRepository;
 import app.muhimel.daily_accounts_api.request.MonthlyExpenseRequest;
 import org.junit.jupiter.api.Test;
@@ -51,26 +53,26 @@ public class MonthlyExpenseServiceTest {
     @Test
     void test_ThrowExceptionIfMonthIsNull(){
         assertThatThrownBy(()->monthlyExpenseService.createMonthlyExpense(new MonthlyExpenseRequest(null,2026,new BigDecimal("1000"))))
-                .isInstanceOf(RuntimeException.class).extracting("message").isEqualTo("Month is required");
+                .isInstanceOf(BadRequestException.class).extracting("message").isEqualTo("Month is required");
     }
 
     @Test
     void test_ThrowExceptionIfYearIsNull(){
         assertThatThrownBy(()->monthlyExpenseService.createMonthlyExpense(new MonthlyExpenseRequest(9,null,new BigDecimal("1000"))))
-                .isInstanceOf(RuntimeException.class).extracting("message").isEqualTo("Year is required");
+                .isInstanceOf(BadRequestException.class).extracting("message").isEqualTo("Year is required");
     }
 
     @Test
     void test_ThrowExceptionIfBudgetAmountIsNull(){
         assertThatThrownBy(()->monthlyExpenseService.createMonthlyExpense(new MonthlyExpenseRequest(9,2026,null)))
-                .isInstanceOf(RuntimeException.class).extracting("message").isEqualTo("Budget amount is required");
+                .isInstanceOf(BadRequestException.class).extracting("message").isEqualTo("Budget amount is required");
         verifyNoInteractions(monthlyExpenseRepository);
     }
 
     @Test
     void test_ThrowExceptionIfMonthIsOutOfBoundaryValues(){
         assertThatThrownBy(()->monthlyExpenseService.createMonthlyExpense(new MonthlyExpenseRequest(0,2026,new BigDecimal("1000"))))
-                .isInstanceOf(RuntimeException.class).extracting("message").isEqualTo("Month should be within 1-12");
+                .isInstanceOf(BadRequestException.class).extracting("message").isEqualTo("Month should be within 1-12");
     }
 
     @Test
@@ -80,7 +82,7 @@ public class MonthlyExpenseServiceTest {
         MonthlyExpense monthlyExpense = existMonthlyExpense(month,year);
         when(monthlyExpenseRepository.findByNumberOfMonthAndYear(month,year)).thenReturn(monthlyExpense);
         assertThatThrownBy(()->monthlyExpenseService.createMonthlyExpense(new MonthlyExpenseRequest(month,year,new BigDecimal("1000"))))
-                .isInstanceOf(RuntimeException.class);
+                .isInstanceOf(ConflictException.class);
         verify(monthlyExpenseRepository, never()).save(any());
     }
 

@@ -3,6 +3,7 @@ package app.muhimel.daily_accounts_api.service;
 import app.muhimel.daily_accounts_api.entity.DailyExpense;
 import app.muhimel.daily_accounts_api.entity.ItemCost;
 import app.muhimel.daily_accounts_api.entity.Product;
+import app.muhimel.daily_accounts_api.exception.ResourceNotFoundException;
 import app.muhimel.daily_accounts_api.repository.DailyExpenseRepository;
 import app.muhimel.daily_accounts_api.repository.ItemCostRepository;
 import app.muhimel.daily_accounts_api.repository.ProductRepository;
@@ -24,12 +25,12 @@ public class ItemCostService {
 
         Optional<DailyExpense> dailyExpenseOp = dailyExpenseRepository.findById(itemCostRequest.getDailyExpenseId());
         if(dailyExpenseOp.isEmpty()){
-            throw new RuntimeException("Sorry! Daily Expense Required");
+            throw new ResourceNotFoundException("Sorry! Daily Expense Required");
         }
 
         Optional<Product> productOp = productRepository.findById(itemCostRequest.getItemId());
         if(productOp.isEmpty()){
-            throw new RuntimeException("Sorry! Product not found");
+            throw new ResourceNotFoundException("Sorry! Product not found");
         }
 
         DailyExpense dailyExpense = dailyExpenseOp.get();

@@ -3,6 +3,8 @@ package app.muhimel.daily_accounts_api.service;
 import app.muhimel.daily_accounts_api.dto.ProductPage;
 import app.muhimel.daily_accounts_api.entity.MonthlyExpense;
 import app.muhimel.daily_accounts_api.entity.Product;
+import app.muhimel.daily_accounts_api.exception.ConflictException;
+import app.muhimel.daily_accounts_api.exception.ResourceNotFoundException;
 import app.muhimel.daily_accounts_api.repository.ProductRepository;
 import app.muhimel.daily_accounts_api.request.ProductRequest;
 import org.junit.jupiter.api.Test;
@@ -38,7 +40,7 @@ public class ProductServiceTest {
         ProductRequest pr =  new ProductRequest(null, "Egg", "pcs");
         Product p = new Product(1L, "Egg","pcs");
         when(productRepository.findByName(pr.getName())).thenReturn(Optional.ofNullable(p));
-        assertThatThrownBy(()->productService.createNewProduct(pr)).isInstanceOf(RuntimeException.class);
+        assertThatThrownBy(()->productService.createNewProduct(pr)).isInstanceOf(ConflictException.class);
         verify(productRepository, never()).save(any());
     }
 
@@ -87,7 +89,7 @@ public class ProductServiceTest {
         ProductRequest pr = new ProductRequest(99, "Rice", "kg");
         when(productRepository.findById(99L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(()->productService.updateProduct(pr)).isInstanceOf(RuntimeException.class);
+        assertThatThrownBy(()->productService.updateProduct(pr)).isInstanceOf(ResourceNotFoundException.class);
         verify(productRepository, never()).save(any());
     }
 
@@ -99,7 +101,7 @@ public class ProductServiceTest {
         when(productRepository.findById(1L)).thenReturn(Optional.of(existing));
         when(productRepository.findByName("Rice")).thenReturn(Optional.of(duplicate));
 
-        assertThatThrownBy(()->productService.updateProduct(pr)).isInstanceOf(RuntimeException.class);
+        assertThatThrownBy(()->productService.updateProduct(pr)).isInstanceOf(ConflictException.class);
         verify(productRepository, never()).save(any());
     }
 

@@ -19,7 +19,7 @@ public class ProductController {
     private final ProductService productService;
 
     @PostMapping
-    public ResponseEntity<Void> addNewProduct(@RequestBody @Validated(ProductRequest.Create.class) ProductRequest req){
+    public ResponseEntity<Void> addNewProduct(@RequestBody @Validated(ProductRequest.Create.class) ProductRequest req) {
         productService.createNewProduct(req);
         return new ResponseEntity<>(HttpStatus.CREATED);
     }
