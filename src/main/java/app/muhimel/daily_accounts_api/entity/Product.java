@@ -1,6 +1,8 @@
 package app.muhimel.daily_accounts_api.entity;
 
 import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -8,6 +10,7 @@ import lombok.NoArgsConstructor;
 
 @EqualsAndHashCode(callSuper = true)
 @Entity
+@Table(uniqueConstraints = @UniqueConstraint(name = "uk_product_name", columnNames = "name"))
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

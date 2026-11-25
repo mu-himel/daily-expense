@@ -12,6 +12,9 @@ import java.util.List;
 
 @EqualsAndHashCode(callSuper = true)
 @Entity
+@Table(uniqueConstraints = @UniqueConstraint(
+        name = "uk_monthly_expense_month_year",
+        columnNames = {"number_of_month", "year"}))
 @Data
 @NoArgsConstructor
 public class MonthlyExpense extends BaseEntity{

@@ -33,6 +33,7 @@ public class ItemCost extends BaseEntity{
         this.qty = qty;
         this.unitPrice = unitPrice;
         this.dailyExpense = de;
+        this.totalPrice = this.unitPrice.multiply(new BigDecimal(this.qty));
     }
 
     @ManyToOne(fetch = FetchType.LAZY)
