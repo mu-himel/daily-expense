@@ -1,9 +1,7 @@
 package app.muhimel.daily_accounts_api.dto;
 
-import app.muhimel.daily_accounts_api.entity.DailyExpense;
 import app.muhimel.daily_accounts_api.entity.MonthlyExpense;
 import lombok.Data;
-import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;

@@ -1,7 +1,6 @@
 package app.muhimel.daily_accounts_api.controller;
 
 import app.muhimel.daily_accounts_api.dto.MonthlyExpenseDetail;
-import app.muhimel.daily_accounts_api.entity.DailyExpense;
 import app.muhimel.daily_accounts_api.entity.MonthlyExpense;
 import app.muhimel.daily_accounts_api.exception.ResourceNotFoundException;
 import app.muhimel.daily_accounts_api.request.DailyExpenseRequest;
@@ -12,8 +11,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Optional;
 
 @RestController
