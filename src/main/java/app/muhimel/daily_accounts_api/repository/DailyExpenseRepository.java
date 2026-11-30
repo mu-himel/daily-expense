@@ -13,5 +13,5 @@ import java.util.List;
 public interface DailyExpenseRepository extends JpaRepository<DailyExpense,Long> {
 
     @EntityGraph(attributePaths = {"itemCostList", "itemCostList.item"})
-    List<DailyExpenseResponse> findAllByMonthlyExpense(MonthlyExpense monthlyExpense);
+    List<DailyExpenseResponse> findAllByMonthlyExpenseOrderByCurrentDateAsc(MonthlyExpense monthlyExpense);
 }

@@ -89,6 +89,6 @@ public class DailyExpenseService {
 
     @Transactional(readOnly = true)
     public List<DailyExpenseResponse> getAllExpenseByMonth(MonthlyExpense monthlyExpense) {
-        return dailyExpenseRepository.findAllByMonthlyExpense(monthlyExpense);
+        return dailyExpenseRepository.findAllByMonthlyExpenseOrderByCurrentDateAsc(monthlyExpense);
     }
 }

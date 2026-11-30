@@ -72,7 +72,7 @@ class DailyExpenseRepositoryTest {
         Statistics statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
         long statementsBefore = statistics.getPrepareStatementCount();
 
-        List<DailyExpenseResponse> result = dailyExpenseRepository.findAllByMonthlyExpense(monthlyExpense);
+        List<DailyExpenseResponse> result = dailyExpenseRepository.findAllByMonthlyExpenseOrderByCurrentDateAsc(monthlyExpense);
 
         assertThat(result).hasSize(1);
         List<ItemCostResponse> itemCosts = result.get(0).getItemCostList();
