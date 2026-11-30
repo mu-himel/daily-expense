@@ -10,6 +10,7 @@ import app.muhimel.daily_accounts_api.repository.ProductRepository;
 import app.muhimel.daily_accounts_api.request.ItemCostRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.util.Optional;
 
@@ -35,6 +36,9 @@ public class ItemCostService {
 
         DailyExpense dailyExpense = dailyExpenseOp.get();
         Product product = productOp.get();
+        if(!StringUtils.hasText(product.getUnit())){
+            throw new ResourceNotFoundException("Product unit is missing,  update product unit info");
+        }
 
         ItemCost itemCost = new ItemCost(product,itemCostRequest.getQty(), itemCostRequest.getUnitPrice(),dailyExpense);
         return itemCostRepository.save(itemCost);
