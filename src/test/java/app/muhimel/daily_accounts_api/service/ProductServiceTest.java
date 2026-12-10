@@ -123,7 +123,7 @@ public class ProductServiceTest {
         assertThat(result.getTotal()).isEqualTo(12L);
         assertThat(result.getTotalPages()).isEqualTo(3);
         verify(productRepository).findAll(pageable);
-        verify(productRepository, never()).findAllByName(anyString(), any(Pageable.class));
+        verify(productRepository, never()).findAllByNameStartingWithIgnoreCase(anyString(), any(Pageable.class));
     }
 
     @Test
@@ -131,7 +131,7 @@ public class ProductServiceTest {
         Pageable pageable = PageRequest.of(1, 2, Sort.by(Sort.Direction.DESC, "id"));
         List<Product> products = List.of(new Product(3L, "Egg", "pcs"));
         Page<Product> productPage = new PageImpl<>(products, pageable, 7);
-        when(productRepository.findAllByName("Egg", pageable)).thenReturn(productPage);
+        when(productRepository.findAllByNameStartingWithIgnoreCase("Egg", pageable)).thenReturn(productPage);
 
         ProductPage result = productService.getProductPage("Egg", 1, 2);
 
@@ -140,7 +140,7 @@ public class ProductServiceTest {
         assertThat(result.getPageSize()).isEqualTo(2);
         assertThat(result.getTotal()).isEqualTo(7L);
         assertThat(result.getTotalPages()).isEqualTo(4);
-        verify(productRepository).findAllByName("Egg", pageable);
+        verify(productRepository).findAllByNameStartingWithIgnoreCase("Egg", pageable);
         verify(productRepository, never()).findAll(any(Pageable.class));
     }
 }

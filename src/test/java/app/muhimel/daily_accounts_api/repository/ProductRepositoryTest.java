@@ -50,24 +50,37 @@ class ProductRepositoryTest {
     }
 
     @Test
-    void test_FindAllByNameReturnsOnlyMatchingProducts() {
+    void test_FindAllByNameStartingWithReturnsOnlyPrefixMatches() {
         productRepository.save(new Product("Test Egg", "pcs"));
+        productRepository.save(new Product("Test Eggplant", "pcs"));
         productRepository.save(new Product("Test Rice", "kg"));
 
-        Page<Product> page = productRepository.findAllByName("Test Egg", PageRequest.of(0, 10));
+        Page<Product> page = productRepository.findAllByNameStartingWithIgnoreCase("Test Eg", PageRequest.of(0, 10));
 
-        assertThat(page.getTotalElements()).isEqualTo(1);
-        assertThat(page.getContent()).hasSize(1);
-        assertThat(page.getContent()).allMatch(product -> "Test Egg".equals(product.getName()));
+        assertThat(page.getTotalElements()).isEqualTo(2);
+        assertThat(page.getContent()).hasSize(2);
+        assertThat(page.getContent())
+                .extracting(Product::getName)
+                .containsExactlyInAnyOrder("Test Egg", "Test Eggplant");
     }
 
     @Test
-    void test_FindAllByNameAppliesPaging() {
+    void test_FindAllByNameStartingWithIsCaseInsensitive() {
+        productRepository.save(new Product("Test Egg", "pcs"));
+
+        Page<Product> page = productRepository.findAllByNameStartingWithIgnoreCase("test eg", PageRequest.of(0, 10));
+
+        assertThat(page.getTotalElements()).isEqualTo(1);
+        assertThat(page.getContent()).extracting(Product::getName).containsExactly("Test Egg");
+    }
+
+    @Test
+    void test_FindAllByNameStartingWithAppliesPaging() {
         productRepository.save(new Product("Test Egg", "pcs"));
         productRepository.save(new Product("Test Rice", "kg"));
 
-        Page<Product> firstPage = productRepository.findAllByName("Test Egg", PageRequest.of(0, 1));
-        Page<Product> secondPage = productRepository.findAllByName("Test Egg", PageRequest.of(1, 1));
+        Page<Product> firstPage = productRepository.findAllByNameStartingWithIgnoreCase("Test Egg", PageRequest.of(0, 1));
+        Page<Product> secondPage = productRepository.findAllByNameStartingWithIgnoreCase("Test Egg", PageRequest.of(1, 1));
 
         assertThat(firstPage.getTotalElements()).isEqualTo(1);
         assertThat(firstPage.getTotalPages()).isEqualTo(1);
@@ -80,10 +93,10 @@ class ProductRepositoryTest {
     }
 
     @Test
-    void test_FindAllByNameReturnsEmptyPageWhenNoMatch() {
+    void test_FindAllByNameStartingWithReturnsEmptyPageWhenNoMatch() {
         productRepository.save(new Product("Test Rice", "kg"));
 
-        Page<Product> page = productRepository.findAllByName("Test Egg", PageRequest.of(0, 10));
+        Page<Product> page = productRepository.findAllByNameStartingWithIgnoreCase("Test Egg", PageRequest.of(0, 10));
 
         assertThat(page.getTotalElements()).isZero();
         assertThat(page.getContent()).isEmpty();
@@ -97,8 +110,9 @@ class ProductRepositoryTest {
 
         Page<Product> page = productRepository.findAll(PageRequest.of(0, 2));
 
-        assertThat(page.getTotalElements()).isEqualTo(3);
-        assertThat(page.getTotalPages()).isEqualTo(2);
+        // Seed data from Flyway V1 also exists, so only assert relative to the saved rows.
+        assertThat(page.getTotalElements()).isGreaterThanOrEqualTo(3);
+        assertThat(page.getTotalPages()).isGreaterThanOrEqualTo(2);
         assertThat(page.getNumber()).isZero();
         assertThat(page.getContent()).hasSize(2);
     }

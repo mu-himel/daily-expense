@@ -53,7 +53,7 @@ public class ProductService {
             pages = productRepository.findAll(PageRequest.of(page,size, Sort.by(Sort.Direction.DESC,"id")));
             return new ProductPage(pages);
         }
-        pages = productRepository.findAllByName(name,PageRequest.of(page,size, Sort.by(Sort.Direction.DESC, "id")));
+        pages = productRepository.findAllByNameStartingWithIgnoreCase(name,PageRequest.of(page,size, Sort.by(Sort.Direction.DESC, "id")));
         return new ProductPage(pages);
     }
 }

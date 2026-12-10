@@ -15,5 +15,5 @@ import java.util.Optional;
 public interface ProductRepository extends JpaRepository<Product,Long> {
     Optional<Product> findByName(@NotEmpty(message = "Name is Required") String name);
 
-    Page<Product> findAllByName(String name, Pageable pageable);
+    Page<Product> findAllByNameStartingWithIgnoreCase(String name, Pageable pageable);
 }
