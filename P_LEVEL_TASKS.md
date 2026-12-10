@@ -1,6 +1,6 @@
 # P-Level Task Status
 
-_Last rechecked: 2026-12-08_
+_Last rechecked: 2026-12-11_
 
 Scope: all uncommitted/untracked changes in `daily-accounts-api`, **excluding** `src/main/java/app/muhimel/daily_accounts_api/filter/IndexForwardFilter.java` as requested.
 
@@ -75,8 +75,11 @@ Legend:
 | `.\mvnw.cmd "-Dtest=DailyExpenseControllerTest,ItemCostControllerTest,ItemCostServiceTest,DailyExpenseServiceTest,DailyExpenseRequestTest,ItemCostTest" test` | 27 tests passed (2026-12-08) after the ordering change. |
 | `.\mvnw.cmd clean "-Dtest=MonthlyExpenseControllerTest,MonthlyExpenseServiceTest" test` | 23 tests passed (2026-12-11); covers PATCH 204 update delegation/validation, create id-null guard, update id-required guard, not-found/conflict handling, and field updates. Also fixed drift in `MonthlyExpenseControllerTest` (`MonthlyExpenseResponse` 5-arg constructor) and corrected `test_GetAllMonthlyExpensesByYear` to assert the repository's descending order. |
 
+| `.\mvnw.cmd clean "-Dtest=MonthlyExpenseControllerTest,MonthlyExpenseServiceTest,ItemCostControllerTest,ItemCostServiceTest,DailyExpenseControllerTest,DailyExpenseServiceTest,DailyExpenseRequestTest,GlobalExceptionHandlerTest,IndexForwardFilterTest" test` | 61 tests passed (2026-12-11) after purpose-wise commits; covers controllers, services, request validation, exception mappings, and the static index filter. |
+
 ## Notes
 
 - Java sources were changed during the targeted fixes; P_LEVEL_TASKS.md is updated alongside them.
 - Current JSON field for a product inside an item cost is `item`, not `product`.
-- Nothing has been committed, pushed, or merged.
+- Work is committed locally in purpose-wise commits on 2026-12-11; nothing has been pushed or merged.
+- Generated artifacts (`src/main/resources/static/**`, `unique_items_with_originals.json`) remain untracked and were intentionally not committed.
