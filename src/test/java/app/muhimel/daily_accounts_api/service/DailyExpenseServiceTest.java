@@ -58,7 +58,9 @@ public class DailyExpenseServiceTest {
     void test_CreateNewDailyExpenseForADate(){
         // extract date to get month and year
         ItemCostRequest itr1 = new ItemCostRequest(1L,1d,new BigDecimal(220));
+        itr1.setExpenseType("REGULAR");
         ItemCostRequest itr2 = new ItemCostRequest(2L,5d,new BigDecimal(60));
+        itr2.setExpenseType("FIXED");
         DailyExpenseRequest der = new DailyExpenseRequest("2026-09-01", List.of(itr1,itr2));
         Integer month = der.getCurrentDate().getMonthValue();
         Integer year = der.getCurrentDate().getYear();
@@ -86,6 +88,9 @@ public class DailyExpenseServiceTest {
                 .extracting(ItemCost::getTotalPrice)
                 .containsExactly(new BigDecimal("220"), new BigDecimal("300"));
         assertThat(deSaved.getItemCostList())
+                .extracting(ItemCost::getExpenseType)
+                .containsExactly("REGULAR", "FIXED");
+        assertThat(deSaved.getItemCostList())
                 .allSatisfy(itemCost -> assertThat(itemCost.getDailyExpense()).isSameAs(deSaved));
         assertThat(deSaved.getTotalCost()).isEqualByComparingTo(new BigDecimal("520"));
 
@@ -93,6 +98,14 @@ public class DailyExpenseServiceTest {
         verify(dailyExpenseRepository).save(captor.capture());
         assertThat(captor.getValue()).isSameAs(deSaved);
         verify(productRepository).findAllById(Set.of(1L, 2L));
+    }
+
+    @Test
+    void test_DeleteExpenseDelegatesToRepository() {
+        dailyExpenseService.deleteExpense(42L);
+
+        verify(dailyExpenseRepository).deleteById(42L);
+        verifyNoMoreInteractions(dailyExpenseRepository);
     }
 
     @Test

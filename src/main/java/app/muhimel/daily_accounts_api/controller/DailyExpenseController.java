@@ -26,6 +26,12 @@ public class DailyExpenseController{
         return new ResponseEntity<>(HttpStatus.CREATED);
     }
 
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteExpense(@PathVariable("id") Long id) {
+        dailyExpenseService.deleteExpense(id);
+        return new ResponseEntity<>(HttpStatus.NO_CONTENT);
+    }
+
     @GetMapping
     public ResponseEntity<MonthlyExpenseDetail> getMonthlyExpense(@RequestParam("month") Integer month,
                                                                   @RequestParam("year") Integer year) {

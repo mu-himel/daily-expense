@@ -26,8 +26,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -51,7 +53,7 @@ class DailyExpenseControllerTest {
                                 {
                                   "currentDate": "2026-09-01",
                                   "itemCostList": [
-                                    {"itemId": 1, "qty": 2.0, "unitPrice": 220.00}
+                                    {"itemId": 1, "qty": 2.0, "unitPrice": 220.00, "expenseType": "REGULAR"}
                                   ]
                                 }
                                 """))
@@ -66,6 +68,7 @@ class DailyExpenseControllerTest {
         assertThat(request.getItemCostList().get(0).getItemId()).isEqualTo(1L);
         assertThat(request.getItemCostList().get(0).getQty()).isEqualTo(2.0);
         assertThat(request.getItemCostList().get(0).getUnitPrice()).isEqualByComparingTo("220.00");
+        assertThat(request.getItemCostList().get(0).getExpenseType()).isEqualTo("REGULAR");
         verifyNoMoreInteractions(dailyExpenseService);
     }
 
@@ -76,7 +79,7 @@ class DailyExpenseControllerTest {
                         .content("""
                                 {
                                   "itemCostList": [
-                                    {"itemId": 1, "qty": 2.0, "unitPrice": 220.00}
+                                    {"itemId": 1, "qty": 2.0, "unitPrice": 220.00, "expenseType": "REGULAR"}
                                   ]
                                 }
                                 """))
@@ -115,10 +118,11 @@ class DailyExpenseControllerTest {
                 new BigDecimal("440.00"),
                 List.of(new TestItemCostResponse(
                         100L,
-                        new TestProductResponse("Egg", "Pcs"),
+                        new TestProductResponse(1L, "Egg", "Pcs"),
                         2.0,
                         new BigDecimal("220.00"),
-                        new BigDecimal("440.00")))
+                        new BigDecimal("440.00"),
+                        "FIXED"))
         );
 
         when(dailyExpenseService.getMonthlyExpenseService()).thenReturn(monthlyExpenseService);
@@ -141,6 +145,8 @@ class DailyExpenseControllerTest {
                 .andExpect(jsonPath("$.dailyExpenseList[0].itemCostList[0].qty").value(2.0))
                 .andExpect(jsonPath("$.dailyExpenseList[0].itemCostList[0].unitPrice").value(220.00))
                 .andExpect(jsonPath("$.dailyExpenseList[0].itemCostList[0].totalPrice").value(440.00))
+                .andExpect(jsonPath("$.dailyExpenseList[0].itemCostList[0].expenseType").value("FIXED"))
+                .andExpect(jsonPath("$.dailyExpenseList[0].itemCostList[0].item.id").value(1))
                 .andExpect(jsonPath("$.dailyExpenseList[0].itemCostList[0].item.name").value("Egg"))
                 .andExpect(jsonPath("$.dailyExpenseList[0].itemCostList[0].item.unit").value("Pcs"));
 
@@ -152,7 +158,22 @@ class DailyExpenseControllerTest {
         verifyNoMoreInteractions(dailyExpenseService, monthlyExpenseService);
     }
 
-    private record TestProductResponse(String name, String unit) implements ProductResponse {
+    @Test
+    void test_DeleteExpenseReturnsNoContentAndDelegatesToService() throws Exception {
+        mockMvc.perform(delete("/api/v1/expense/{id}", 42L))
+                .andExpect(status().isNoContent())
+                .andExpect(content().string(""));
+
+        verify(dailyExpenseService).deleteExpense(42L);
+        verifyNoMoreInteractions(dailyExpenseService);
+    }
+
+    private record TestProductResponse(Long id, String name, String unit) implements ProductResponse {
+        @Override
+        public Long getId() {
+            return id;
+        }
+
         @Override
         public String getName() {
             return name;
@@ -165,7 +186,7 @@ class DailyExpenseControllerTest {
     }
 
     private record TestItemCostResponse(Long id, ProductResponse item, Double qty, BigDecimal unitPrice,
-                                        BigDecimal totalPrice) implements ItemCostResponse {
+                                        BigDecimal totalPrice, String expenseType) implements ItemCostResponse {
         @Override
         public Long getId() {
             return id;
@@ -189,6 +210,11 @@ class DailyExpenseControllerTest {
         @Override
         public BigDecimal getTotalPrice() {
             return totalPrice;
+        }
+
+        @Override
+        public String getExpenseType() {
+            return expenseType;
         }
     }
 

@@ -80,11 +80,17 @@ public class DailyExpenseService {
             }
 
             ItemCost itemCost = new ItemCost(product, itemCostRequest.getQty(), itemCostRequest.getUnitPrice());
+            itemCost.setExpenseType(itemCostRequest.getExpenseType());
             itemCost.setDailyExpense(dailyExpense);
             itemCostList.add(itemCost);
         }
 
         return itemCostList;
+    }
+
+    @Transactional
+    public void deleteExpense(Long id) {
+        dailyExpenseRepository.deleteById(id);
     }
 
     @Transactional(readOnly = true)

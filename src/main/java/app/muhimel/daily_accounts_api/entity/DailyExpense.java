@@ -22,6 +22,7 @@ public class DailyExpense extends BaseEntity{
     private LocalDate currentDate;
 
     @OneToMany(mappedBy = "dailyExpense",cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("id ASC")
     private List<ItemCost> itemCostList = new ArrayList<>();
 
     private BigDecimal totalCost;

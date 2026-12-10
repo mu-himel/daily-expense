@@ -61,9 +61,11 @@ class DailyExpenseRepositoryTest {
 
         DailyExpense dailyExpense = new DailyExpense(LocalDate.of(2026, 11, 1));
         dailyExpense.setMonthlyExpense(monthlyExpense);
-        dailyExpense.setItemCostList(List.of(
-                new ItemCost(fish, 1d, new BigDecimal("220"), dailyExpense),
-                new ItemCost(rice, 2d, new BigDecimal("60"), dailyExpense)));
+        ItemCost fishCost = new ItemCost(fish, 1d, new BigDecimal("220"), dailyExpense);
+        fishCost.setExpenseType("REGULAR");
+        ItemCost riceCost = new ItemCost(rice, 2d, new BigDecimal("60"), dailyExpense);
+        riceCost.setExpenseType("FIXED");
+        dailyExpense.setItemCostList(List.of(fishCost, riceCost));
         dailyExpenseRepository.save(dailyExpense);
 
         entityManager.flush();
@@ -78,14 +80,24 @@ class DailyExpenseRepositoryTest {
         List<ItemCostResponse> itemCosts = result.get(0).getItemCostList();
         assertThat(itemCosts).hasSize(2);
         assertThat(itemCosts)
+                .extracting(ItemCostResponse::getId)
+                .as("item costs should stay in the order they were stored")
+                .containsExactly(fishCost.getId(), riceCost.getId());
+        assertThat(itemCosts)
                 .extracting(ItemCostResponse::getQty)
-                .containsExactlyInAnyOrder(1d, 2d);
+                .containsExactly(1d, 2d);
+        assertThat(itemCosts)
+                .extracting(itemCost -> itemCost.getItem().getId())
+                .containsExactlyInAnyOrder(fish.getId(), rice.getId());
         assertThat(itemCosts)
                 .extracting(itemCost -> itemCost.getItem().getName())
                 .containsExactlyInAnyOrder("Test Fish", "Test Rice");
         assertThat(itemCosts)
                 .extracting(itemCost -> itemCost.getItem().getUnit())
                 .containsExactlyInAnyOrder("Kg", "Kg");
+        assertThat(itemCosts)
+                .extracting(ItemCostResponse::getExpenseType)
+                .containsExactlyInAnyOrder("REGULAR", "FIXED");
 
         long statementsAfter = statistics.getPrepareStatementCount();
         assertThat(statementsAfter - statementsBefore)

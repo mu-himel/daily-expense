@@ -79,6 +79,7 @@ class DailyExpenseRequestTest {
 
     private DailyExpenseRequest validRequest() {
         ItemCostRequest item = new ItemCostRequest(1L, 2d, new BigDecimal("220.00"));
+        item.setExpenseType("REGULAR");
         DailyExpenseRequest request = new DailyExpenseRequest();
         request.setCurrentDate(LocalDate.of(2026, 9, 1));
         request.setItemCostList(new ArrayList<>(List.of(item)));
