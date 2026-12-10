@@ -9,4 +9,5 @@ public interface ItemCostResponse {
     Double getQty();
     BigDecimal getUnitPrice();
     BigDecimal getTotalPrice();
+    String getExpenseType();
 }

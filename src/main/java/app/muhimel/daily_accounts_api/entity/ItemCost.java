@@ -21,6 +21,9 @@ public class ItemCost extends BaseEntity{
     private BigDecimal unitPrice;
     private BigDecimal totalPrice;
 
+    @Column(name = "expense_type")
+    private String expenseType;
+
     public ItemCost(Product item, Double qty, BigDecimal unitPrice){
         this.item = item;
         this.qty = qty;
