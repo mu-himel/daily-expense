@@ -10,7 +10,9 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 @NoArgsConstructor
 public class MonthlyExpenseResponse {
+    private Long id;
     private Integer numberOfMonth;
     private Integer year;
     private BigDecimal budgetAmount;
+    private BigDecimal runningCost;
 }

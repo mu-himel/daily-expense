@@ -12,18 +12,18 @@ public class MonthlyExpenseDetail extends MonthlyExpenseResponse{
 
     private List<DailyExpenseResponse> dailyExpenseList;
     public MonthlyExpenseDetail(){
-        super(null,null,null);
+        super(null,null,null,null,null);
         this.dailyExpenseList = new ArrayList<>();
     }
     public MonthlyExpenseDetail(Integer numberOfMonth, Integer year, BigDecimal budgetAmount,
                                 List<DailyExpenseResponse> dailyExpenseList) {
-        super(numberOfMonth, year, budgetAmount);
+        super(null,numberOfMonth, year, budgetAmount,null);
         this.dailyExpenseList  = dailyExpenseList;
     }
 
 
     public MonthlyExpenseDetail(MonthlyExpense monthlyExpense, List<DailyExpenseResponse> allExpenseByMonth) {
-        super(monthlyExpense.getNumberOfMonth(),monthlyExpense.getYear(),monthlyExpense.getBudgetAmount());
+        super(monthlyExpense.getId(),monthlyExpense.getNumberOfMonth(),monthlyExpense.getYear(),monthlyExpense.getBudgetAmount(), monthlyExpense.getRunningCost());
         this.dailyExpenseList = allExpenseByMonth;
     }
 }

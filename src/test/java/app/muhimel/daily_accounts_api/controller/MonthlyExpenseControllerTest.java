@@ -24,6 +24,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -94,8 +95,8 @@ class MonthlyExpenseControllerTest {
     @Test
     void test_GetMonthlyExpensesReturnsExpensesForGivenYear() throws Exception {
         List<MonthlyExpenseResponse> expenses = List.of(
-                new MonthlyExpenseResponse(1, 2026, new BigDecimal("15000.00")),
-                new MonthlyExpenseResponse(2, 2026, new BigDecimal("12000.00"))
+                new MonthlyExpenseResponse(null, 1, 2026, new BigDecimal("15000.00"), null),
+                new MonthlyExpenseResponse(null, 2, 2026, new BigDecimal("12000.00"), null)
         );
         when(monthlyExpenseService.getAllMonthlyExpensesByYear(2026)).thenReturn(expenses);
 
@@ -152,5 +153,51 @@ class MonthlyExpenseControllerTest {
                 )
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status").value(409));
+    }
+
+    @Test
+    void test_AddMonthlyExpenseReturnsBadRequestWhenIdIsProvided() throws Exception {
+        mockMvc.perform(post("/api/v1/monthly-expenses")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"id":1,"month":9,"year":2026,"budgetAmount":5000.50}
+                                """)
+                )
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(monthlyExpenseService);
+    }
+
+    @Test
+    void test_UpdateMonthlyExpenseReturnsNoContentAndDelegatesToService() throws Exception {
+        mockMvc.perform(patch("/api/v1/monthly-expenses")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"id":7,"month":9,"year":2026,"budgetAmount":6500.75}
+                                """)
+                )
+                .andExpect(status().isNoContent());
+
+        ArgumentCaptor<MonthlyExpenseRequest> captor = ArgumentCaptor.forClass(MonthlyExpenseRequest.class);
+        verify(monthlyExpenseService).updateMonthlyExpense(captor.capture());
+
+        assertThat(captor.getValue().getId()).isEqualTo(7L);
+        assertThat(captor.getValue().getMonth()).isEqualTo(9);
+        assertThat(captor.getValue().getYear()).isEqualTo(2026);
+        assertThat(captor.getValue().getBudgetAmount()).isEqualByComparingTo("6500.75");
+        verifyNoMoreInteractions(monthlyExpenseService);
+    }
+
+    @Test
+    void test_UpdateMonthlyExpenseReturnsBadRequestWhenIdIsMissing() throws Exception {
+        mockMvc.perform(patch("/api/v1/monthly-expenses")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"month":9,"year":2026,"budgetAmount":6500.75}
+                                """)
+                )
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(monthlyExpenseService);
     }
 }

@@ -43,7 +43,7 @@ class MonthlyExpenseRepositoryTest {
     @Test
     void test_FindByYearAndReturnListOfMonthlyExpense() {
         monthlyExpenseRepository.save(new MonthlyExpense(11,2026,new BigDecimal(10000)));
-        List<MonthlyExpense> monthlyExpense = monthlyExpenseRepository.findByYear(2026);
+        List<MonthlyExpense> monthlyExpense = monthlyExpenseRepository.findByYearOrderByNumberOfMonthDesc(2026);
         assertThat(monthlyExpense).isNotNull();
         assertThat(monthlyExpense.size()).isEqualTo(1);
 

@@ -12,5 +12,5 @@ public interface MonthlyExpenseRepository extends JpaRepository<MonthlyExpense,L
 
     MonthlyExpense findByNumberOfMonthAndYear(Integer month, Integer year);
 
-    List<MonthlyExpense> findByYear(Integer year);
+    List<MonthlyExpense> findByYearOrderByNumberOfMonthDesc(Integer year);
 }
