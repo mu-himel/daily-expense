@@ -6,4 +6,8 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface ItemCostRepository extends JpaRepository<ItemCost,Long> {
+
+    boolean existsByDailyExpenseIdAndItemId(Long dailyExpenseId, Long itemId);
+
+    boolean existsByDailyExpenseIdAndItemIdAndIdNot(Long dailyExpenseId, Long itemId, Long id);
 }

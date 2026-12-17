@@ -3,6 +3,7 @@ package app.muhimel.daily_accounts_api.service;
 import app.muhimel.daily_accounts_api.entity.DailyExpense;
 import app.muhimel.daily_accounts_api.entity.ItemCost;
 import app.muhimel.daily_accounts_api.entity.Product;
+import app.muhimel.daily_accounts_api.exception.ConflictException;
 import app.muhimel.daily_accounts_api.exception.ResourceNotFoundException;
 import app.muhimel.daily_accounts_api.repository.DailyExpenseRepository;
 import app.muhimel.daily_accounts_api.repository.ItemCostRepository;
@@ -61,6 +62,22 @@ public class ItemCostServiceTest {
         ArgumentCaptor<ItemCost> captor = ArgumentCaptor.forClass(ItemCost.class);
         verify(itemCostRepository).save(captor.capture());
         assertThat(captor.getValue().getExpenseType()).isEqualTo("REGULAR");
+    }
+
+    @Test
+    void test_AddNewItemCostThrowsConflictWhenItemAlreadyAddedForTheDate(){
+        ItemCostRequest request = new ItemCostRequest(3L, 1d, new BigDecimal(220), 1L);
+        request.setExpenseType("REGULAR");
+        DailyExpense dailyExpense = new DailyExpense(1L, LocalDate.parse("2026-09-01"), new BigDecimal(520));
+        Product product = new Product(3L, "Egg", "Pcs");
+        when(dailyExpenseRepository.findById(1L)).thenReturn(Optional.of(dailyExpense));
+        when(productRepository.findById(3L)).thenReturn(Optional.of(product));
+        when(itemCostRepository.existsByDailyExpenseIdAndItemId(1L, 3L)).thenReturn(true);
+
+        assertThatThrownBy(() -> itemCostService.addNewItemCost(request))
+                .isInstanceOf(ConflictException.class)
+                .hasMessage("This item is already added for the date. Update the qty and expense amount instead");
+        verify(itemCostRepository, never()).save(any(ItemCost.class));
     }
 
     @Test
@@ -163,6 +180,26 @@ public class ItemCostServiceTest {
 
         assertThat(itemCost.getDailyExpense()).isSameAs(newDailyExpense);
         assertThat(itemCost.getExpenseType()).isEqualTo("OTC");
+    }
+
+    @Test
+    void test_UpdateItemCostThrowsConflictWhenItemAlreadyAddedForTheDate(){
+        ItemCostRequest request = new ItemCostRequest(3L, 2d, new BigDecimal("50"), 2L);
+        request.setId(7L);
+        request.setExpenseType("REGULAR");
+        DailyExpense oldDailyExpense = new DailyExpense(1L, LocalDate.parse("2026-09-01"), new BigDecimal(520));
+        DailyExpense newDailyExpense = new DailyExpense(2L, LocalDate.parse("2026-09-02"), new BigDecimal(300));
+        ItemCost existingItemCost = new ItemCost(new Product(2L, "Rice", "Kg"), 1d, new BigDecimal(100), oldDailyExpense);
+        existingItemCost.setId(7L);
+        when(itemCostRepository.findById(7L)).thenReturn(Optional.of(existingItemCost));
+        when(productRepository.findById(3L)).thenReturn(Optional.of(new Product(3L, "Egg", "Pcs")));
+        when(dailyExpenseRepository.findById(2L)).thenReturn(Optional.of(newDailyExpense));
+        when(itemCostRepository.existsByDailyExpenseIdAndItemIdAndIdNot(2L, 3L, 7L)).thenReturn(true);
+
+        assertThatThrownBy(() -> itemCostService.updateItemCost(request))
+                .isInstanceOf(ConflictException.class)
+                .hasMessage("This item is already added for the date. Update the qty and expense amount instead");
+        verify(itemCostRepository, never()).save(any(ItemCost.class));
     }
 
 }

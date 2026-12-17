@@ -1,6 +1,7 @@
 package app.muhimel.daily_accounts_api.service;
 
 import app.muhimel.daily_accounts_api.entity.*;
+import app.muhimel.daily_accounts_api.exception.ConflictException;
 import app.muhimel.daily_accounts_api.exception.ResourceNotFoundException;
 import app.muhimel.daily_accounts_api.repository.DailyExpenseRepository;
 import app.muhimel.daily_accounts_api.repository.MonthlyExpenseRepository;
@@ -98,6 +99,24 @@ public class DailyExpenseServiceTest {
         verify(dailyExpenseRepository).save(captor.capture());
         assertThat(captor.getValue()).isSameAs(deSaved);
         verify(productRepository).findAllById(Set.of(1L, 2L));
+    }
+
+    @Test
+    void test_ThrowConflictWhenDuplicateItemInSameDailyExpenseRequest() {
+        ItemCostRequest itr1 = new ItemCostRequest(1L, 1d, new BigDecimal(220));
+        ItemCostRequest duplicate = new ItemCostRequest(1L, 2d, new BigDecimal(220));
+        DailyExpenseRequest der = new DailyExpenseRequest("2026-09-01", List.of(itr1, duplicate));
+        Integer month = der.getCurrentDate().getMonthValue();
+        Integer year = der.getCurrentDate().getYear();
+
+        when(monthlyExpenseService.fetchMonthlyExpenseByMonthAndYear(month, year))
+                .thenReturn(Optional.of(new MonthlyExpense(1L, month, year)));
+
+        assertThatThrownBy(() -> dailyExpenseService.createNewDailyExpense(der))
+                .isInstanceOf(ConflictException.class)
+                .hasMessage("This item is already added for the date. Update the qty and expense amount instead");
+        verifyNoInteractions(productRepository);
+        verify(dailyExpenseRepository, never()).save(any(DailyExpense.class));
     }
 
     @Test

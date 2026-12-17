@@ -1,5 +1,6 @@
 package app.muhimel.daily_accounts_api.controller;
 
+import app.muhimel.daily_accounts_api.exception.ConflictException;
 import app.muhimel.daily_accounts_api.request.ItemCostRequest;
 import app.muhimel.daily_accounts_api.service.ItemCostService;
 import org.junit.jupiter.api.Test;
@@ -13,10 +14,13 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.math.BigDecimal;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(ItemCostController.class)
@@ -46,6 +50,24 @@ class ItemCostControllerTest {
         assertThat(request.getUnitPrice()).isEqualByComparingTo("220.00");
         assertThat(request.getDailyExpenseId()).isEqualTo(10L);
         assertThat(request.getExpenseType()).isEqualTo("OTC");
+        verifyNoMoreInteractions(itemCostService);
+    }
+
+    @Test
+    void test_AddNewItemCostReturnsConflictWhenItemAlreadyAddedForTheDate() throws Exception {
+        String message = "This item is already added for the date. Update the qty and expense amount instead";
+        when(itemCostService.addNewItemCost(any(ItemCostRequest.class)))
+                .thenThrow(new ConflictException(message));
+
+        mockMvc.perform(post("/api/v1/item-costs")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"itemId":1,"qty":2.0,"unitPrice":220.00,"dailyExpenseId":10,"expenseType":"OTC"}
+                                """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value(message));
+
+        verify(itemCostService).addNewItemCost(any(ItemCostRequest.class));
         verifyNoMoreInteractions(itemCostService);
     }
 

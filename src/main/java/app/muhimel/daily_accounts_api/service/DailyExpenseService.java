@@ -6,6 +6,7 @@ import app.muhimel.daily_accounts_api.entity.ItemCost;
 import app.muhimel.daily_accounts_api.entity.MonthlyExpense;
 import app.muhimel.daily_accounts_api.entity.Product;
 import app.muhimel.daily_accounts_api.exception.BadRequestException;
+import app.muhimel.daily_accounts_api.exception.ConflictException;
 import app.muhimel.daily_accounts_api.exception.ResourceNotFoundException;
 import app.muhimel.daily_accounts_api.repository.DailyExpenseRepository;
 import app.muhimel.daily_accounts_api.repository.ProductRepository;
@@ -59,7 +60,9 @@ public class DailyExpenseService {
             if (itemCostRequest.getItemId() == null) {
                 throw new BadRequestException("Item id is required");
             }
-            itemIds.add(itemCostRequest.getItemId());
+            if (!itemIds.add(itemCostRequest.getItemId())) {
+                throw new ConflictException("This item is already added for the date. Update the qty and expense amount instead");
+            }
         }
 
         Map<Long, Product> productMap = productRepository.findAllById(itemIds).stream()

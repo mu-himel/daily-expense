@@ -9,6 +9,9 @@ import java.math.BigDecimal;
 
 @EqualsAndHashCode(callSuper = true)
 @Entity
+@Table(uniqueConstraints = @UniqueConstraint(
+        name = "uk_item_cost_daily_expense_item",
+        columnNames = {"daily_expense_id", "item_id"}))
 @Data
 @NoArgsConstructor
 public class ItemCost extends BaseEntity{

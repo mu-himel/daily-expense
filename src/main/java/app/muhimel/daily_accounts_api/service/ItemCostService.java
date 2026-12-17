@@ -3,6 +3,7 @@ package app.muhimel.daily_accounts_api.service;
 import app.muhimel.daily_accounts_api.entity.DailyExpense;
 import app.muhimel.daily_accounts_api.entity.ItemCost;
 import app.muhimel.daily_accounts_api.entity.Product;
+import app.muhimel.daily_accounts_api.exception.ConflictException;
 import app.muhimel.daily_accounts_api.exception.ResourceNotFoundException;
 import app.muhimel.daily_accounts_api.repository.DailyExpenseRepository;
 import app.muhimel.daily_accounts_api.repository.ItemCostRepository;
@@ -47,6 +48,9 @@ public class ItemCostService {
             throw new ResourceNotFoundException("Unit price must me greater > 0");
         }
 
+        if(itemCostRepository.existsByDailyExpenseIdAndItemId(dailyExpense.getId(), product.getId())){
+            throw new ConflictException("This item is already added for the date. Update the qty and expense amount instead");
+        }
 
         ItemCost itemCost = new ItemCost(product,itemCostRequest.getQty(), itemCostRequest.getUnitPrice(),dailyExpense);
         itemCost.setExpenseType(itemCostRequest.getExpenseType());
@@ -77,6 +81,10 @@ public class ItemCostService {
         if(Objects.nonNull(itemCostRequest.getDailyExpenseId())){
             dailyExpense = dailyExpenseRepository.findById(itemCostRequest.getDailyExpenseId())
                     .orElseThrow(() -> new ResourceNotFoundException("Sorry! Daily Expense Required"));
+        }
+
+        if(itemCostRepository.existsByDailyExpenseIdAndItemIdAndIdNot(dailyExpense.getId(), product.getId(), itemCost.getId())){
+            throw new ConflictException("This item is already added for the date. Update the qty and expense amount instead");
         }
 
         itemCost.setItem(product);
