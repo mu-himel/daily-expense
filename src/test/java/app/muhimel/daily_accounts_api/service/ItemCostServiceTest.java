@@ -2,6 +2,7 @@ package app.muhimel.daily_accounts_api.service;
 
 import app.muhimel.daily_accounts_api.entity.DailyExpense;
 import app.muhimel.daily_accounts_api.entity.ItemCost;
+import app.muhimel.daily_accounts_api.entity.MonthlyExpense;
 import app.muhimel.daily_accounts_api.entity.Product;
 import app.muhimel.daily_accounts_api.exception.ConflictException;
 import app.muhimel.daily_accounts_api.exception.ResourceNotFoundException;
@@ -40,6 +41,9 @@ public class ItemCostServiceTest {
     @Mock
     private ProductRepository productRepository;
 
+    @Mock
+    private MonthlyExpenseService monthlyExpenseService;
+
     @InjectMocks
     private ItemCostService itemCostService;
 
@@ -62,6 +66,41 @@ public class ItemCostServiceTest {
         ArgumentCaptor<ItemCost> captor = ArgumentCaptor.forClass(ItemCost.class);
         verify(itemCostRepository).save(captor.capture());
         assertThat(captor.getValue().getExpenseType()).isEqualTo("REGULAR");
+        verifyNoInteractions(monthlyExpenseService);
+    }
+
+    @Test
+    void test_AddNewItemCostDelegatesRunningCostUpdateAsynchronously(){
+        ItemCostRequest request = new ItemCostRequest(3L, 2d, new BigDecimal("220"), 1L);
+        request.setExpenseType("REGULAR");
+        DailyExpense dailyExpense = new DailyExpense(1L, LocalDate.parse("2026-09-01"), new BigDecimal(520));
+        MonthlyExpense monthlyExpense = new MonthlyExpense(9, 2026, new BigDecimal("1000"));
+        monthlyExpense.setId(9L);
+        dailyExpense.setMonthlyExpense(monthlyExpense);
+        Product product = new Product(3L, "Egg", "Pcs");
+        when(dailyExpenseRepository.findById(1L)).thenReturn(Optional.of(dailyExpense));
+        when(productRepository.findById(3L)).thenReturn(Optional.of(product));
+        when(itemCostRepository.save(any(ItemCost.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        itemCostService.addNewItemCost(request);
+
+        verify(monthlyExpenseService).addItemCostToRunningCost(9L, new BigDecimal("440"));
+    }
+
+    @Test
+    void test_AddNewItemCostSkipsRunningCostUpdateWhenMonthlyExpenseHasNoId(){
+        ItemCostRequest request = new ItemCostRequest(3L, 2d, new BigDecimal("220"), 1L);
+        request.setExpenseType("REGULAR");
+        DailyExpense dailyExpense = new DailyExpense(1L, LocalDate.parse("2026-09-01"), new BigDecimal(520));
+        dailyExpense.setMonthlyExpense(new MonthlyExpense(9, 2026, new BigDecimal("1000")));
+        Product product = new Product(3L, "Egg", "Pcs");
+        when(dailyExpenseRepository.findById(1L)).thenReturn(Optional.of(dailyExpense));
+        when(productRepository.findById(3L)).thenReturn(Optional.of(product));
+        when(itemCostRepository.save(any(ItemCost.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        itemCostService.addNewItemCost(request);
+
+        verifyNoInteractions(monthlyExpenseService);
     }
 
     @Test

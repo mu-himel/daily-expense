@@ -60,4 +60,27 @@ class MonthlyExpenseRepositoryTest {
                 new MonthlyExpense(12, 2027, new BigDecimal("20000"))))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
+
+    @Test
+    void test_AddToRunningCostInitializesNullAndAddsToExistingValue() {
+        MonthlyExpense saved = monthlyExpenseRepository.saveAndFlush(
+                new MonthlyExpense(10, 2028, new BigDecimal("1000")));
+
+        int firstUpdate = monthlyExpenseRepository.addToRunningCost(saved.getId(), new BigDecimal("440"));
+        assertThat(firstUpdate).isEqualTo(1);
+        assertThat(monthlyExpenseRepository.findById(saved.getId()).orElseThrow().getRunningCost())
+                .isEqualByComparingTo("440");
+
+        int secondUpdate = monthlyExpenseRepository.addToRunningCost(saved.getId(), new BigDecimal("100"));
+        assertThat(secondUpdate).isEqualTo(1);
+        assertThat(monthlyExpenseRepository.findById(saved.getId()).orElseThrow().getRunningCost())
+                .isEqualByComparingTo("540");
+    }
+
+    @Test
+    void test_AddToRunningCostReturnsZeroWhenMonthlyExpenseDoesNotExist() {
+        int updated = monthlyExpenseRepository.addToRunningCost(999999L, new BigDecimal("440"));
+
+        assertThat(updated).isZero();
+    }
 }

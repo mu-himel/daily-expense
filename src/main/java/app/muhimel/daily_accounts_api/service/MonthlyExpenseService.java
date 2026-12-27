@@ -8,9 +8,11 @@ import app.muhimel.daily_accounts_api.exception.ResourceNotFoundException;
 import app.muhimel.daily_accounts_api.repository.MonthlyExpenseRepository;
 import app.muhimel.daily_accounts_api.request.MonthlyExpenseRequest;
 import lombok.RequiredArgsConstructor;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -74,6 +76,12 @@ public class MonthlyExpenseService {
         monthlyExpense.setYear(request.getYear());
         monthlyExpense.setBudgetAmount(request.getBudgetAmount());
         return monthlyExpenseRepository.save(monthlyExpense);
+    }
+
+    @Async
+    @Transactional
+    public void addItemCostToRunningCost(Long monthlyExpenseId, BigDecimal itemCostTotalPrice) {
+        monthlyExpenseRepository.addToRunningCost(monthlyExpenseId, itemCostTotalPrice);
     }
 
     @Transactional(readOnly = true)

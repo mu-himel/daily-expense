@@ -2,6 +2,7 @@ package app.muhimel.daily_accounts_api.service;
 
 import app.muhimel.daily_accounts_api.entity.DailyExpense;
 import app.muhimel.daily_accounts_api.entity.ItemCost;
+import app.muhimel.daily_accounts_api.entity.MonthlyExpense;
 import app.muhimel.daily_accounts_api.entity.Product;
 import app.muhimel.daily_accounts_api.exception.ConflictException;
 import app.muhimel.daily_accounts_api.exception.ResourceNotFoundException;
@@ -25,7 +26,9 @@ public class ItemCostService {
     private final ItemCostRepository itemCostRepository;
     private final ProductRepository productRepository;
     private final DailyExpenseRepository dailyExpenseRepository;
+    private final MonthlyExpenseService monthlyExpenseService;
 
+    @Transactional
     public ItemCost addNewItemCost(ItemCostRequest itemCostRequest){
 
         Optional<DailyExpense> dailyExpenseOp = dailyExpenseRepository.findById(itemCostRequest.getDailyExpenseId());
@@ -54,7 +57,13 @@ public class ItemCostService {
 
         ItemCost itemCost = new ItemCost(product,itemCostRequest.getQty(), itemCostRequest.getUnitPrice(),dailyExpense);
         itemCost.setExpenseType(itemCostRequest.getExpenseType());
-        return itemCostRepository.save(itemCost);
+        ItemCost savedItemCost = itemCostRepository.save(itemCost);
+
+        MonthlyExpense monthlyExpense = dailyExpense.getMonthlyExpense();
+        if(Objects.nonNull(monthlyExpense) && Objects.nonNull(monthlyExpense.getId())){
+            monthlyExpenseService.addItemCostToRunningCost(monthlyExpense.getId(), itemCost.getTotalPrice());
+        }
+        return savedItemCost;
     }
 
     @Transactional

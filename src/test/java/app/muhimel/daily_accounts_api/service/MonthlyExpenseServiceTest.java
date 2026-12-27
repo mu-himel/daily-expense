@@ -168,6 +168,15 @@ public class MonthlyExpenseServiceTest {
     }
 
     @Test
+    void test_AddItemCostToRunningCostDelegatesToAtomicRepositoryUpdate(){
+        monthlyExpenseService.addItemCostToRunningCost(5L, new BigDecimal("440"));
+
+        verify(monthlyExpenseRepository).addToRunningCost(5L, new BigDecimal("440"));
+        verify(monthlyExpenseRepository, never()).findById(any());
+        verify(monthlyExpenseRepository, never()).save(any());
+    }
+
+    @Test
     void test_UpdateMonthlyExpenseUpdatesFields(){
         MonthlyExpense existing = new MonthlyExpense(9, 2026, new BigDecimal("1000"));
         existing.setId(5L);
