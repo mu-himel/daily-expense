@@ -177,6 +177,22 @@ public class MonthlyExpenseServiceTest {
     }
 
     @Test
+    void test_AdjustRunningCostDelegatesToAtomicRepositoryUpdate(){
+        monthlyExpenseService.adjustRunningCost(5L, new BigDecimal("-100"));
+
+        verify(monthlyExpenseRepository).adjustRunningCost(5L, new BigDecimal("-100"));
+    }
+
+    @Test
+    void test_AdjustRunningCostSkipsMissingIdAndZeroDelta(){
+        monthlyExpenseService.adjustRunningCost(null, new BigDecimal("-100"));
+        monthlyExpenseService.adjustRunningCost(5L, null);
+        monthlyExpenseService.adjustRunningCost(5L, BigDecimal.ZERO);
+
+        verifyNoInteractions(monthlyExpenseRepository);
+    }
+
+    @Test
     void test_UpdateMonthlyExpenseUpdatesFields(){
         MonthlyExpense existing = new MonthlyExpense(9, 2026, new BigDecimal("1000"));
         existing.setId(5L);

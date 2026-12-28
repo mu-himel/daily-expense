@@ -83,4 +83,27 @@ class MonthlyExpenseRepositoryTest {
 
         assertThat(updated).isZero();
     }
+
+    @Test
+    void test_AdjustRunningCostHandlesNegativeAndPositiveDelta() {
+        MonthlyExpense saved = monthlyExpenseRepository.saveAndFlush(
+                new MonthlyExpense(11, 2028, new BigDecimal("1000")));
+
+        int add = monthlyExpenseRepository.adjustRunningCost(saved.getId(), new BigDecimal("440"));
+        assertThat(add).isEqualTo(1);
+        assertThat(monthlyExpenseRepository.findById(saved.getId()).orElseThrow().getRunningCost())
+                .isEqualByComparingTo("440");
+
+        int deduct = monthlyExpenseRepository.adjustRunningCost(saved.getId(), new BigDecimal("-100"));
+        assertThat(deduct).isEqualTo(1);
+        assertThat(monthlyExpenseRepository.findById(saved.getId()).orElseThrow().getRunningCost())
+                .isEqualByComparingTo("340");
+    }
+
+    @Test
+    void test_AdjustRunningCostReturnsZeroWhenMonthlyExpenseDoesNotExist() {
+        int updated = monthlyExpenseRepository.adjustRunningCost(999999L, new BigDecimal("-100"));
+
+        assertThat(updated).isZero();
+    }
 }

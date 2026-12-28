@@ -86,6 +86,9 @@ public class ItemCostService {
             throw new ResourceNotFoundException("Unit price must me greater > 0");
         }
 
+        BigDecimal oldTotalPrice = Objects.requireNonNullElse(itemCost.getTotalPrice(), BigDecimal.ZERO);
+        Long oldMonthlyExpenseId = monthlyExpenseIdOf(itemCost.getDailyExpense());
+
         DailyExpense dailyExpense = itemCost.getDailyExpense();
         if(Objects.nonNull(itemCostRequest.getDailyExpenseId())){
             dailyExpense = dailyExpenseRepository.findById(itemCostRequest.getDailyExpenseId())
@@ -96,12 +99,35 @@ public class ItemCostService {
             throw new ConflictException("This item is already added for the date. Update the qty and expense amount instead");
         }
 
+        BigDecimal newTotalPrice = itemCostRequest.getUnitPrice().multiply(BigDecimal.valueOf(itemCostRequest.getQty()));
         itemCost.setItem(product);
         itemCost.setQty(itemCostRequest.getQty());
         itemCost.setUnitPrice(itemCostRequest.getUnitPrice());
         itemCost.setExpenseType(itemCostRequest.getExpenseType());
         itemCost.setDailyExpense(dailyExpense);
-        itemCost.setTotalPrice(itemCostRequest.getUnitPrice().multiply(BigDecimal.valueOf(itemCostRequest.getQty())));
-        return itemCostRepository.save(itemCost);
+        itemCost.setTotalPrice(newTotalPrice);
+        ItemCost savedItemCost = itemCostRepository.save(itemCost);
+
+        Long newMonthlyExpenseId = monthlyExpenseIdOf(dailyExpense);
+        if (Objects.equals(oldMonthlyExpenseId, newMonthlyExpenseId)) {
+            if (Objects.nonNull(newMonthlyExpenseId)) {
+                monthlyExpenseService.adjustRunningCost(newMonthlyExpenseId, newTotalPrice.subtract(oldTotalPrice));
+            }
+        } else {
+            if (Objects.nonNull(oldMonthlyExpenseId)) {
+                monthlyExpenseService.adjustRunningCost(oldMonthlyExpenseId, oldTotalPrice.negate());
+            }
+            if (Objects.nonNull(newMonthlyExpenseId)) {
+                monthlyExpenseService.adjustRunningCost(newMonthlyExpenseId, newTotalPrice);
+            }
+        }
+        return savedItemCost;
+    }
+
+    private Long monthlyExpenseIdOf(DailyExpense dailyExpense) {
+        if (Objects.isNull(dailyExpense) || Objects.isNull(dailyExpense.getMonthlyExpense())) {
+            return null;
+        }
+        return dailyExpense.getMonthlyExpense().getId();
     }
 }

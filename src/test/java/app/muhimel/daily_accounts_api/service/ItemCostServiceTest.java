@@ -175,6 +175,52 @@ public class ItemCostServiceTest {
     }
 
     @Test
+    void test_UpdateItemCostAdjustsRunningCostByDeltaForSameMonthlyExpense(){
+        ItemCostRequest request = new ItemCostRequest(3L, 3d, new BigDecimal("150"), null);
+        request.setId(7L);
+        request.setExpenseType("REGULAR");
+        MonthlyExpense monthlyExpense = new MonthlyExpense(9, 2026, new BigDecimal("1000"));
+        monthlyExpense.setId(9L);
+        DailyExpense dailyExpense = new DailyExpense(1L, LocalDate.parse("2026-09-01"), new BigDecimal(520));
+        dailyExpense.setMonthlyExpense(monthlyExpense);
+        ItemCost existingItemCost = new ItemCost(new Product(2L, "Rice", "Kg"), 1d, new BigDecimal("100"), dailyExpense);
+        existingItemCost.setId(7L);
+        when(itemCostRepository.findById(7L)).thenReturn(Optional.of(existingItemCost));
+        when(productRepository.findById(3L)).thenReturn(Optional.of(new Product(3L, "Egg", "Pcs")));
+        when(itemCostRepository.save(any(ItemCost.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        itemCostService.updateItemCost(request);
+
+        verify(monthlyExpenseService).adjustRunningCost(9L, new BigDecimal("350.0"));
+    }
+
+    @Test
+    void test_UpdateItemCostDeductsFromOldAndAddsToNewMonthlyExpenseWhenReassigned(){
+        ItemCostRequest request = new ItemCostRequest(3L, 2d, new BigDecimal("50"), 2L);
+        request.setId(7L);
+        request.setExpenseType("REGULAR");
+        MonthlyExpense oldMonthlyExpense = new MonthlyExpense(9, 2026, new BigDecimal("1000"));
+        oldMonthlyExpense.setId(9L);
+        MonthlyExpense newMonthlyExpense = new MonthlyExpense(10, 2026, new BigDecimal("1000"));
+        newMonthlyExpense.setId(10L);
+        DailyExpense oldDailyExpense = new DailyExpense(1L, LocalDate.parse("2026-09-01"), new BigDecimal(520));
+        oldDailyExpense.setMonthlyExpense(oldMonthlyExpense);
+        DailyExpense newDailyExpense = new DailyExpense(2L, LocalDate.parse("2026-10-02"), new BigDecimal(300));
+        newDailyExpense.setMonthlyExpense(newMonthlyExpense);
+        ItemCost existingItemCost = new ItemCost(new Product(2L, "Rice", "Kg"), 1d, new BigDecimal("100"), oldDailyExpense);
+        existingItemCost.setId(7L);
+        when(itemCostRepository.findById(7L)).thenReturn(Optional.of(existingItemCost));
+        when(productRepository.findById(3L)).thenReturn(Optional.of(new Product(3L, "Egg", "Pcs")));
+        when(dailyExpenseRepository.findById(2L)).thenReturn(Optional.of(newDailyExpense));
+        when(itemCostRepository.save(any(ItemCost.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        itemCostService.updateItemCost(request);
+
+        verify(monthlyExpenseService).adjustRunningCost(9L, new BigDecimal("-100"));
+        verify(monthlyExpenseService).adjustRunningCost(10L, new BigDecimal("100.0"));
+    }
+
+    @Test
     void test_UpdateItemCostThrowsNotFoundWhenItemCostDoesNotExist(){
         ItemCostRequest request = new ItemCostRequest(3L, 2d, new BigDecimal("50"), null);
         request.setId(7L);

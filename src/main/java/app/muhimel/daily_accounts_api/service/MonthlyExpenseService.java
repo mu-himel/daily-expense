@@ -84,6 +84,14 @@ public class MonthlyExpenseService {
         monthlyExpenseRepository.addToRunningCost(monthlyExpenseId, itemCostTotalPrice);
     }
 
+    @Transactional
+    public void adjustRunningCost(Long monthlyExpenseId, BigDecimal delta) {
+        if (Objects.isNull(monthlyExpenseId) || Objects.isNull(delta) || delta.signum() == 0) {
+            return;
+        }
+        monthlyExpenseRepository.adjustRunningCost(monthlyExpenseId, delta);
+    }
+
     @Transactional(readOnly = true)
     public List<MonthlyExpenseResponse> getAllMonthlyExpensesByYear(Integer year) {
         List<MonthlyExpense> monthlyExpenses = monthlyExpenseRepository.findByYearOrderByNumberOfMonthDesc(year);

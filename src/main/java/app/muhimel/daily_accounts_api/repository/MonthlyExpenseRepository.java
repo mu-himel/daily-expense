@@ -21,4 +21,8 @@ public interface MonthlyExpenseRepository extends JpaRepository<MonthlyExpense,L
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("update MonthlyExpense m set m.runningCost = case when m.runningCost is null then :amount else m.runningCost + :amount end where m.id = :id")
     int addToRunningCost(@Param("id") Long id, @Param("amount") BigDecimal amount);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update MonthlyExpense m set m.runningCost = case when m.runningCost is null then :delta else m.runningCost + :delta end where m.id = :id")
+    int adjustRunningCost(@Param("id") Long id, @Param("delta") BigDecimal delta);
 }

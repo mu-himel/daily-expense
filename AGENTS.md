@@ -12,6 +12,10 @@ Before starting any task in this repository, read `P_LEVEL_TASKS.md` at the repo
 6. Prefer targeted compile/test commands first. Full `mvn test` currently has known unrelated `ProductRepositoryTest` failures caused by seeded product data.
 7. Keep changes minimal and consistent with the existing project structure and style.
 8. Don't write summary end of execution
+
+## Deferred follow-ups
+
+- `MonthlyExpense.runningCost` drift outside the item-cost update path: bulk daily-expense creation (`DailyExpenseService.createNewDailyExpense`), `DailyExpenseService.deleteExpense`, and item-cost deletion still do not adjust `runningCost`; `DailyExpense.totalCost` is also not recalculated on item-cost update. If asked to make `runningCost` consistent, revisit these paths (and consider recomputing `runningCost` from item costs atomically).
 ## Suggested first command
 
 ```bash
